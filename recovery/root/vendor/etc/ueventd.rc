@@ -1,0 +1,16 @@
+# Vendor ueventd rules for Realme P1 5G (RE5C86L1 / mt6877)
+# Avoids colliding with AOSP's built-in /system/etc/ueventd.rc.
+
+firmware_directories /etc/firmware/ /odm/firmware/ /data/vendor/firmware/update/ /vendor/firmware/ /firmware/image/ /vendor/firmware_mnt/image/ /data/oplus/fw_update/ /mnt/vendor/persist/copy/ /mnt/vendor/persist/ /odm/etc/wifi/
+
+uevent_socket_rcvbuf_size 16M
+parallel_restorecon enabled
+
+/dev/dri/*                          0666   root       graphics
+/dev/graphics/*                     0660   root       graphics
+/dev/input/*                        0660   root       input
+/dev/v4l-touch*                     0660   root       input
+/dev/block/by-name/param            0660   root       system
+/dev/block/by-name/ddr              0660   root       system
+/dev/block/bootdevice/by-name/ddr   0660   root       system
+/dev/sg3                            0600   system     system
