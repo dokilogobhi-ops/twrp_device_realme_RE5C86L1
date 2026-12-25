@@ -12,8 +12,9 @@ ENABLE_VIRTUAL_AB := true
 PRODUCT_BUILD_VENDOR_BOOT_IMAGE := true
 $(call inherit-product-if-exists, $(SRC_TARGET_DIR)/product/virtual_ab_ota/launch_with_vendor_ramdisk.mk)
 
-# Shipping API level (launched Android 14 = 34; running Android 15 = 35)
-PRODUCT_SHIPPING_API_LEVEL := 34
+# Shipping / board API level: device reports ro.board.api_level=30, ro.product.first_api_level=34.
+# twrp-12.1 has BOARD_SYSTEMSDK_VERSIONS=32, so PRODUCT_SHIPPING_API_LEVEL must be <= 32.
+PRODUCT_SHIPPING_API_LEVEL := 30
 
 # A/B Boot Control HAL & update_engine
 PRODUCT_PACKAGES += \
