@@ -108,8 +108,10 @@ jobs:
 
       - name: Place device tree
         run: |
+          rm -rf twrp/device/realme/RE5C86L1
           mkdir -p twrp/device/realme
-          ln -sfn "$PWD/device_tree" twrp/device/realme/RE5C86L1
+          cp -a "$PWD/device_tree" twrp/device/realme/RE5C86L1
+          ls -la twrp/device/realme/RE5C86L1/
 
       - name: Build TWRP vendor_boot
         run: |
