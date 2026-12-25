@@ -64,7 +64,7 @@ def main() -> None:
     args = ap.parse_args()
 
     extract_kernel(args.boot, os.path.join(args.out_dir, "kernel"))
-    extract_dtb(args.vendor_boot, os.path.join(args.out_dir, "dtb.img"))
+    extract_dtb(args.vendor_boot, os.path.join(args.out_dir, "dtb", "mt6877.dtb"))
 
 
 if __name__ == "__main__":
