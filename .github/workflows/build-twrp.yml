@@ -159,9 +159,11 @@ jobs:
           gh release create "${{ inputs.release_tag }}" \
             release_out/vendor_boot-twrp.img \
             release_out/SHA256SUMS \
+            -R "${{ github.repository }}" \
             --title "TWRP RE5C86L1 (${{ inputs.release_tag }})" \
             --notes "Experimental TWRP (${{ inputs.manifest_branch }}) repacked into stock RMX3870_15.0.0.940(EX01) vendor_boot fragment [1] (RECOVERY). Stock PLATFORM fragment [0] (all 212 kernel modules + fstab.mt6877) and DTB preserved byte-for-byte." \
             --prerelease || \
           gh release upload "${{ inputs.release_tag }}" \
             release_out/vendor_boot-twrp.img \
-            release_out/SHA256SUMS --clobber
+            release_out/SHA256SUMS \
+            -R "${{ github.repository }}" --clobber
