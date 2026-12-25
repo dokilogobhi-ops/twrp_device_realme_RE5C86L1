@@ -36,26 +36,14 @@ AB_OTA_UPDATER := true
 AB_OTA_PARTITIONS += \
     boot \
     vendor_boot \
-    init_boot \
     dtbo \
     system \
     system_ext \
-    system_dlkm \
     vendor \
     vendor_dlkm \
     product \
     odm \
-    odm_dlkm \
-    my_bigball \
-    my_carrier \
-    my_company \
-    my_engineering \
-    my_heytap \
-    my_manifest \
-    my_preload \
-    my_product \
-    my_region \
-    my_stock
+    odm_dlkm
 
 # Boot image header v4 (verified from boot.img and vendor_boot.img)
 # AOSP checks BOARD_BOOT_HEADER_VERSION; some TWRP scripts check BOARD_BOOTIMG_HEADER_VERSION.
@@ -100,29 +88,20 @@ BOARD_DTBOIMG_PARTITION_SIZE := 8388608
 BOARD_FLASH_BLOCK_SIZE := 262144 # (BOARD_KERNEL_PAGESIZE * 64)
 
 # Dynamic Partitions (super = /dev/block/sdc70; placeholder sizes for build check only —
-# TWRP reads actual super/LP metadata from the device at runtime)
+# TWRP reads actual super/LP metadata from the device at runtime.
+# twrp-12.1 config.mk only permits the 7 standard logical partition names here;
+# recovery.fstab still mounts system_dlkm and all oplus my_* partitions at runtime.)
 BOARD_SUPER_PARTITION_SIZE := 9126805504
 BOARD_SUPER_PARTITION_GROUPS := oplus_dynamic_partitions
 BOARD_OPLUS_DYNAMIC_PARTITIONS_SIZE := 9122611200
 BOARD_OPLUS_DYNAMIC_PARTITIONS_PARTITION_LIST := \
     system \
-    system_ext \
-    system_dlkm \
     vendor \
-    vendor_dlkm \
     product \
+    system_ext \
     odm \
-    odm_dlkm \
-    my_product \
-    my_engineering \
-    my_company \
-    my_carrier \
-    my_region \
-    my_heytap \
-    my_stock \
-    my_preload \
-    my_bigball \
-    my_manifest
+    vendor_dlkm \
+    odm_dlkm
 
 # Filesystem support (EROFS primary, ext4 fallback, f2fs userdata)
 BOARD_HAS_LARGE_FILESYSTEM := true
