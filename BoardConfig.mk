@@ -99,8 +99,11 @@ BOARD_INIT_BOOT_IMAGE_PARTITION_SIZE := 8388608
 BOARD_DTBOIMG_PARTITION_SIZE := 8388608
 BOARD_FLASH_BLOCK_SIZE := 262144 # (BOARD_KERNEL_PAGESIZE * 64)
 
-# Dynamic Partitions (super = /dev/block/sdc70)
+# Dynamic Partitions (super = /dev/block/sdc70; placeholder sizes for build check only —
+# TWRP reads actual super/LP metadata from the device at runtime)
+BOARD_SUPER_PARTITION_SIZE := 9126805504
 BOARD_SUPER_PARTITION_GROUPS := oplus_dynamic_partitions
+BOARD_OPLUS_DYNAMIC_PARTITIONS_SIZE := 9122611200
 BOARD_OPLUS_DYNAMIC_PARTITIONS_PARTITION_LIST := \
     system \
     system_ext \
