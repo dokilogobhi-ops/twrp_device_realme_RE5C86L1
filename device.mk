@@ -9,6 +9,7 @@ LOCAL_PATH := device/realme/RE5C86L1
 # Dynamic Partitions & Virtual A/B
 PRODUCT_USE_DYNAMIC_PARTITIONS := true
 ENABLE_VIRTUAL_AB := true
+PRODUCT_BUILD_VENDOR_BOOT_IMAGE := true
 $(call inherit-product-if-exists, $(SRC_TARGET_DIR)/product/virtual_ab_ota/launch_with_vendor_ramdisk.mk)
 
 # Shipping API level (launched Android 14 = 34; running Android 15 = 35)
