@@ -1,0 +1,30 @@
+# TWRP-specific partition flags for Realme P1 5G (RE5C86L1 / RMX3870)
+# mount_point       fstype  device                                      flags
+
+/boot               emmc    /dev/block/by-name/boot                     flags=slotselect;backup=1;flashimg=1;display="Boot"
+/vendor_boot        emmc    /dev/block/by-name/vendor_boot              flags=slotselect;backup=1;flashimg=1;display="Vendor Boot (Recovery)"
+/init_boot          emmc    /dev/block/by-name/init_boot                flags=slotselect;backup=1;flashimg=1;display="Init Boot"
+/dtbo               emmc    /dev/block/by-name/dtbo                     flags=slotselect;backup=1;flashimg=1;display="DTBO"
+/vbmeta             emmc    /dev/block/by-name/vbmeta                   flags=slotselect;backup=1;flashimg=1;display="VBMeta"
+/vbmeta_system      emmc    /dev/block/by-name/vbmeta_system            flags=slotselect;backup=1;flashimg=1;display="VBMeta System"
+/vbmeta_vendor      emmc    /dev/block/by-name/vbmeta_vendor            flags=slotselect;backup=1;flashimg=1;display="VBMeta Vendor"
+/super_image        emmc    /dev/block/by-name/super                    flags=backup=0;flashimg=1;display="Super Image"
+
+# Calibration / IMEI / NV backup (NEVER wipe!)
+/nvram              emmc    /dev/block/by-name/nvram                    flags=backup=1;display="NVRAM"
+/nvdata             ext4    /dev/block/by-name/nvdata                   flags=backup=1;subpartitionof=/nvram;display="NVData"
+/nvcfg              ext4    /dev/block/by-name/nvcfg                    flags=backup=1;subpartitionof=/nvram;display="NVCfg"
+/protect_f          ext4    /dev/block/by-name/protect1                 flags=backup=1;subpartitionof=/nvram;display="Protect1"
+/protect_s          ext4    /dev/block/by-name/protect2                 flags=backup=1;subpartitionof=/nvram;display="Protect2"
+/persist            ext4    /dev/block/by-name/persist                  flags=backup=1;display="Persist"
+/proinfo            emmc    /dev/block/by-name/proinfo                  flags=backup=1;display="Proinfo"
+
+# Firmware partitions (read/backup only)
+/lk                 emmc    /dev/block/by-name/lk                       flags=slotselect;backup=1;display="Bootloader (LK)"
+/tee                emmc    /dev/block/by-name/tee                      flags=slotselect;backup=1;display="TEE"
+/md1img             emmc    /dev/block/by-name/md1img                   flags=slotselect;backup=1;display="Modem"
+/logo               emmc    /dev/block/by-name/logo                     flags=backup=1;flashimg=1;display="Logo"
+
+# External storage / OTG
+/external_sd        auto    /dev/block/mmcblk0p1 /dev/block/mmcblk0     flags=display="MicroSD";storage;wipeingui;removable
+/usb_otg            auto    /dev/block/sdd1      /dev/block/sdd         flags=display="USB OTG";storage;wipeingui;removable

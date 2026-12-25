@@ -1,0 +1,7 @@
+prebuilt/kernel
+prebuilt/dtb.img
+stock/
+release_out/
+*.img
+*.zip
+__pycache__/
