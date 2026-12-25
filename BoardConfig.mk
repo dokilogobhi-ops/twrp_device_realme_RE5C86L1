@@ -166,8 +166,8 @@ TW_LOAD_VENDOR_BOOT_MODULES := true
 
 # Status bar / cutout padding for 6.67" 1080x2400 punch-hole AMOLED
 TW_STATUS_ICONS_ALIGN := center
-TW_Y_OFFSET := 115
-TW_H_OFFSET := -115
+TW_Y_OFFSET := 72
+TW_H_OFFSET := -72
 
 # Logging & Debugging
 TWRP_INCLUDE_LOGCAT := true
