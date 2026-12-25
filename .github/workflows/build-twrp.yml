@@ -11,14 +11,21 @@ on:
         options:
           - "twrp-12.1"
           - "twrp-14.1"
+      stock_release_tag:
+        description: "GitHub Release tag containing stock_940.zip OR boot.img + vendor_boot.img"
+        required: false
+        type: string
+        default: "stock-940"
       stock_boot_url:
-        description: "Direct download URL for stock boot.img (e.g. GitHub Release asset)"
-        required: true
+        description: "Optional direct URL for stock boot.img (overrides release tag)"
+        required: false
         type: string
+        default: ""
       stock_vendor_boot_url:
-        description: "Direct download URL for stock vendor_boot.img (e.g. GitHub Release asset)"
-        required: true
+        description: "Optional direct URL for stock vendor_boot.img (overrides release tag)"
+        required: false
         type: string
+        default: ""
       release_tag:
         description: "Optional tag to publish a GitHub Release (e.g. v0.1-test)"
         required: false
@@ -48,12 +55,6 @@ jobs:
             git git-lfs gnupg gperf imagemagick lib32readline-dev lib32z1-dev \
             libelf-dev liblz4-tool libncurses5-dev libsdl1.2-dev libssl-dev \
             libxml2 libxml2-utils lz4 lzop pngcrush python3 rsync schedtool \
-            squashfs-tools unzip xsltproc zip zlib1g-dev cpio repo || \
-          sudo apt-get install -y --no-install-recommends \
-            bc bison build-essential ccache curl flex g++-multilib gcc-multilib \
-            git git-lfs gnupg gperf imagemagick lib32readline-dev lib32z1-dev \
-            libelf-dev liblz4-tool libncurses5-dev libsdl1.2-dev libssl-dev \
-            libxml2 libxml2-utils lz4 lzop pngcrush python3 rsync schedtool \
             squashfs-tools unzip xsltproc zip zlib1g-dev cpio
           if ! command -v repo >/dev/null 2>&1; then
             sudo curl -sSL https://storage.googleapis.com/git-repo-downloads/repo -o /usr/local/bin/repo
@@ -67,12 +68,27 @@ jobs:
         with:
           path: device_tree
 
-      - name: Download stock boot.img & vendor_boot.img
+      - name: Fetch stock boot.img & vendor_boot.img
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p stock
-          curl -fL --retry 3 -o stock/boot.img "${{ inputs.stock_boot_url }}"
-          curl -fL --retry 3 -o stock/vendor_boot.img "${{ inputs.stock_vendor_boot_url }}"
+          if [ -n "${{ inputs.stock_boot_url }}" ] && [ -n "${{ inputs.stock_vendor_boot_url }}" ]; then
+            curl -fL --retry 3 -o stock/boot.img "${{ inputs.stock_boot_url }}"
+            curl -fL --retry 3 -o stock/vendor_boot.img "${{ inputs.stock_vendor_boot_url }}"
+          else
+            gh release download "${{ inputs.stock_release_tag }}" -R "${{ github.repository }}" -D stock/
+          fi
+          # Auto-extract any uploaded .zip / .gz / .tar.gz archives
+          for z in stock/*.zip; do
+            [ -f "$z" ] && unzip -o "$z" -d stock/
+          done
+          for g in stock/*.img.gz; do
+            [ -f "$g" ] && gunzip -f "$g"
+          done
           ls -lh stock/
+          test -f stock/boot.img || { echo "ERROR: stock/boot.img missing!"; exit 1; }
+          test -f stock/vendor_boot.img || { echo "ERROR: stock/vendor_boot.img missing!"; exit 1; }
 
       - name: Extract prebuilt kernel & DTB
         run: |
