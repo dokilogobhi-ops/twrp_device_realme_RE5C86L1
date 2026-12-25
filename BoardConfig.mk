@@ -142,7 +142,7 @@ TW_HAS_NO_RECOVERY_PARTITION := true
 TW_FRAMERATE := 60
 TW_BRIGHTNESS_PATH := "/sys/class/leds/lcd-backlight/brightness"
 TW_MAX_BRIGHTNESS := 4095
-TW_DEFAULT_BRIGHTNESS := 1200
+TW_DEFAULT_BRIGHTNESS := 1600
 TW_INPUT_BLACKLIST := "hbtp_vm"
 TW_NO_SCREEN_BLANK := true
 TW_SCREEN_BLANK_ON_BOOT := false
@@ -160,10 +160,14 @@ TW_EXCLUDE_APEX := true
 TW_EXTRA_LANGUAGES := true
 TW_LOAD_VENDOR_BOOT_MODULES := true
 
-# Status bar / cutout padding for 6.67" punch-hole AMOLED (adjust after first boot if desired)
+# Haptics: do NOT set TW_SUPPORT_INPUT_AIDL_HAPTICS (QTI-only). twrp-12.1
+# minuitwrp/events.cpp natively writes /sys/class/leds/vibrator/{duration,activate},
+# which is armed with state=1 in init.recovery.mt6877.rc for MTK regulator-vibrator.
+
+# Status bar / cutout padding for 6.67" 1080x2400 punch-hole AMOLED
 TW_STATUS_ICONS_ALIGN := center
-TW_Y_OFFSET := 80
-TW_H_OFFSET := -80
+TW_Y_OFFSET := 115
+TW_H_OFFSET := -115
 
 # Logging & Debugging
 TWRP_INCLUDE_LOGCAT := true

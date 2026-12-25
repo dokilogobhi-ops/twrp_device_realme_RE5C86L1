@@ -1,14 +1,38 @@
 import /init.recovery.usb.rc
 
 on early-init
-    # Ensure backlight is on during recovery boot
-    write /sys/class/leds/lcd-backlight/brightness 1200
+    # Ensure backlight is on during recovery boot (max_brightness = 4095)
+    chmod 0666 /sys/class/leds/lcd-backlight/brightness
+    write /sys/class/leds/lcd-backlight/brightness 1600
 
 on init
     setprop sys.usb.configfs 1
     setprop sys.usb.ffs.aio_compat 1
 
+    # Re-apply backlight in case mtk-leds probed after early-init
+    chmod 0666 /sys/class/leds/lcd-backlight/brightness
+    write /sys/class/leds/lcd-backlight/brightness 1600
+
+    # Arm MTK regulator-vibrator (ledtrig-transient): state=1 must be set so
+    # TWRP's duration + activate writes pulse ON then restore OFF cleanly
+    chmod 0666 /sys/class/leds/vibrator/state
+    chmod 0666 /sys/class/leds/vibrator/duration
+    chmod 0666 /sys/class/leds/vibrator/activate
+    chmod 0666 /sys/class/leds/vibrator/brightness
+    write /sys/class/leds/vibrator/state 1
+    write /sys/class/leds/vibrator/activate 0
+
 on fs
+    # Re-apply backlight and vibrator setup after modules finish probing
+    chmod 0666 /sys/class/leds/lcd-backlight/brightness
+    write /sys/class/leds/lcd-backlight/brightness 1600
+    chmod 0666 /sys/class/leds/vibrator/state
+    chmod 0666 /sys/class/leds/vibrator/duration
+    chmod 0666 /sys/class/leds/vibrator/activate
+    chmod 0666 /sys/class/leds/vibrator/brightness
+    write /sys/class/leds/vibrator/state 1
+    write /sys/class/leds/vibrator/activate 0
+
     # Enable OTG / USB power role switch (from stock recovery init.rc)
     write /sys/class/power_supply/usb/otg_switch 1
     write /sys/class/oplus_chg/usb/otg_switch 1
@@ -51,5 +75,15 @@ on post-fs
     symlink /dev/block/mapper/pl_b /dev/block/platform/bootdevice/by-name/preloader_raw_b
 
 on boot
+    # Final safety write for backlight and regulator-vibrator state on cold boots
+    chmod 0666 /sys/class/leds/lcd-backlight/brightness
+    write /sys/class/leds/lcd-backlight/brightness 1600
+    chmod 0666 /sys/class/leds/vibrator/state
+    chmod 0666 /sys/class/leds/vibrator/duration
+    chmod 0666 /sys/class/leds/vibrator/activate
+    chmod 0666 /sys/class/leds/vibrator/brightness
+    write /sys/class/leds/vibrator/state 1
+    write /sys/class/leds/vibrator/activate 0
+
     start health-hal-2-1
     setprop sys.usb.config adb
