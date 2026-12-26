@@ -110,6 +110,17 @@ jobs:
           repo init --depth=1 -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git -b "${{ inputs.manifest_branch }}"
           repo sync -c --no-clone-bundle --no-tags --optimized-fetch --prune --force-sync -j$(nproc --all)
           rm -rf .repo
+          if [ "${{ inputs.manifest_branch }}" = "twrp-14.1" ]; then
+            echo "=== Ensuring Java host deps omitted by minimal twrp-14.1 manifest ==="
+            for pkg in guava error_prone jsr305; do
+              if [ ! -d "external/${pkg}" ]; then
+                echo "Cloning external/${pkg} (android-14.0.0_r67)..."
+                git clone --depth=1 -b android-14.0.0_r67 "https://android.googlesource.com/platform/external/${pkg}" "external/${pkg}" || echo "WARNING: failed to clone external/${pkg}"
+              else
+                echo "external/${pkg} already present"
+              fi
+            done
+          fi
 
       - name: Place device tree
         run: |
