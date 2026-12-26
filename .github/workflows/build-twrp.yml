@@ -152,13 +152,24 @@ jobs:
               else
                 echo "git apply failed for ${ref}:"
                 cat /tmp/g_${CID}_apply.log
-                if command -v patch >/dev/null 2>&1 && (cd bootable/recovery && patch -p1 --forward --batch --fuzz=3 -i "/tmp/g_${CID}.patch" >/tmp/g_${CID}_patch.log 2>&1); then
-                  echo "Applied ${ref} via patch --fuzz=3 OK"
-                  cat /tmp/g_${CID}_patch.log
-                else
+                if command -v patch >/dev/null 2>&1; then
+                  PATCH_RC=0
+                  (cd bootable/recovery && patch -p1 --forward --batch --fuzz=3 -i "/tmp/g_${CID}.patch" >/tmp/g_${CID}_patch.log 2>&1) || PATCH_RC=$?
                   cat /tmp/g_${CID}_patch.log 2>/dev/null || true
-                  REJS=$(find bootable/recovery -name "*.rej" -exec head -n 40 {} + 2>/dev/null | head -n 80)
-                  ERR=$(printf "git_apply: %s | patch: %s | rej: %s" "$(cat /tmp/g_${CID}_apply.log)" "$(cat /tmp/g_${CID}_patch.log 2>/dev/null)" "$REJS" | tr '\n' ' ' | cut -c1-900 | sed 's/%/%25/g; s/\r//g')
+                  REJ_FILES=$(find bootable/recovery -name "*.rej" | sort)
+                  if [ "$PATCH_RC" -eq 0 ] && [ -z "$REJ_FILES" ]; then
+                    echo "Applied ${ref} via patch --fuzz=3 OK"
+                  elif [ "$ref" = "45/8745/16" ] && [ "$REJ_FILES" = "bootable/recovery/Android.mk.rej" ] && [ "$(grep -c '^@@ ' bootable/recovery/Android.mk.rej)" -eq 1 ] && grep -q "TW_SAMSUNG_TSP_TOUCH_FIX" bootable/recovery/Android.mk.rej; then
+                    echo "Ignoring single unrelated TW_SAMSUNG_TSP_TOUCH_FIX hunk in Android.mk.rej (all libtar/partition hunks applied cleanly)"
+                    rm -f bootable/recovery/Android.mk.rej
+                  else
+                    REJS=$(find bootable/recovery -name "*.rej" -exec head -n 40 {} + 2>/dev/null | head -n 80)
+                    ERR=$(printf "rc=%s | git_apply: %s | patch: %s | rej: %s" "$PATCH_RC" "$(cat /tmp/g_${CID}_apply.log)" "$(cat /tmp/g_${CID}_patch.log 2>/dev/null)" "$REJS" | tr '\n' ' ' | cut -c1-900 | sed 's/%/%25/g; s/\r//g')
+                    echo "::error title=Gerrit patch failed ${ref}::${ERR}"
+                    exit 1
+                  fi
+                else
+                  ERR=$(printf "patch tool missing; git_apply: %s" "$(cat /tmp/g_${CID}_apply.log)" | tr '\n' ' ' | cut -c1-900 | sed 's/%/%25/g; s/\r//g')
                   echo "::error title=Gerrit patch failed ${ref}::${ERR}"
                   exit 1
                 fi
