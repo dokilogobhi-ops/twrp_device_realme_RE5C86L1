@@ -41,11 +41,16 @@ jobs:
     timeout-minutes: 180
 
     steps:
-      - name: Maximize free disk space
+      - name: Maximize free disk space & add swap
         run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/share/chromium || true
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/share/chromium /usr/share/swift /usr/local/lib/node_modules /usr/local/julia* /opt/az /opt/microsoft || true
           sudo apt-get clean
+          # Put 12 GB swap on /mnt (separate disk on GitHub runners) to prevent OOM kills on twrp-14.1
+          if [ -d /mnt ]; then
+            sudo fallocate -l 12G /mnt/swapfile && sudo chmod 600 /mnt/swapfile && sudo mkswap /mnt/swapfile && sudo swapon /mnt/swapfile || true
+          fi
           df -h
+          free -h
 
       - name: Install build dependencies
         run: |
@@ -115,6 +120,9 @@ jobs:
 
       - name: Build TWRP vendor_boot
         run: |
+          echo "=== Pre-build resources ==="
+          df -h
+          free -h
           cd twrp
           export ALLOW_MISSING_DEPENDENCIES=true
           export LC_ALL=C
@@ -131,6 +139,7 @@ jobs:
               exit 1
             fi
             cat /tmp/lunch.log
+            JOBS=3
           else
             if ! lunch twrp_RE5C86L1-eng >/tmp/lunch.log 2>&1; then
               cat /tmp/lunch.log
@@ -139,12 +148,16 @@ jobs:
               exit 1
             fi
             cat /tmp/lunch.log
+            JOBS=$(nproc --all)
           fi
-          if ! mka vendorbootimage 2>&1 | tee /tmp/build.log; then
-            ERR=$(tail -n 30 /tmp/build.log | tr '\n' ' ' | sed 's/%/%25/g; s/\r//g')
+          echo "=== Running mka -j${JOBS} vendorbootimage ==="
+          if ! mka -j"${JOBS}" vendorbootimage >/tmp/build.log 2>&1; then
+            tail -n 80 /tmp/build.log
+            ERR=$(tail -n 25 /tmp/build.log | tr '\n' ' ' | sed 's/%/%25/g; s/\r//g')
             echo "::error title=mka failed::${ERR}"
             exit 1
           fi
+          tail -n 30 /tmp/build.log
 
       - name: Repack stock vendor_boot.img (preserve stock PLATFORM modules & DTB)
         run: |
