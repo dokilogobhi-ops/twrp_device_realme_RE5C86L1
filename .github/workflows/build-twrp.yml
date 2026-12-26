@@ -140,32 +140,28 @@ jobs:
             for ref in 42/8742/3 44/8744/2 45/8745/16; do
               CID=$(echo "$ref" | cut -d/ -f2)
               PS=$(echo "$ref" | cut -d/ -f3)
-              echo "--- Applying refs/changes/${ref} ---"
-              if git -C bootable/recovery fetch --depth=5 https://gerrit.twrp.me/android_bootable_recovery "refs/changes/${ref}" >/tmp/g_${CID}_fetch.log 2>&1 && \
-                 git -C bootable/recovery cherry-pick --no-commit FETCH_HEAD >/tmp/g_${CID}_cp.log 2>&1; then
-                git -C bootable/recovery commit -m "Apply Gerrit ${ref}" --no-gpg-sign || true
-                echo "Applied ${ref} via cherry-pick OK"
+              echo "--- Downloading & applying Gerrit ${ref} ---"
+              if ! curl -fsSL "https://gerrit.twrp.me/changes/android_bootable_recovery~${CID}/revisions/${PS}/patch" -o "/tmp/g_${CID}.b64" 2>/tmp/g_${CID}_dl.log; then
+                ERR=$(cat /tmp/g_${CID}_dl.log | tr '\n' ' ' | sed 's/%/%25/g; s/\r//g')
+                echo "::error title=Gerrit download failed ${ref}::${ERR}"
+                exit 1
+              fi
+              base64 -d "/tmp/g_${CID}.b64" > "/tmp/g_${CID}.patch"
+              if git apply --directory=bootable/recovery --ignore-whitespace "/tmp/g_${CID}.patch" >/tmp/g_${CID}_apply.log 2>&1; then
+                echo "Applied ${ref} via git apply OK"
               else
-                echo "Cherry-pick failed for ${ref}:"
-                cat /tmp/g_${CID}_fetch.log /tmp/g_${CID}_cp.log || true
-                git -C bootable/recovery cherry-pick --abort 2>/dev/null || true
-                git -C bootable/recovery reset --hard HEAD >/dev/null 2>&1 || true
-                echo "Trying REST base64 patch fallback for ${ref}..."
-                if ! curl -fsSL "https://gerrit.twrp.me/changes/android_bootable_recovery~${CID}/revisions/${PS}/patch" -o "/tmp/g_${CID}.b64" 2>/tmp/g_${CID}_dl.log; then
-                  ERR=$(cat /tmp/g_${CID}_dl.log | tr '\n' ' ' | sed 's/%/%25/g; s/\r//g')
-                  echo "::error title=Gerrit download failed ${ref}::${ERR}"
-                  exit 1
-                fi
-                base64 -d "/tmp/g_${CID}.b64" > "/tmp/g_${CID}.patch"
-                if ! git -C bootable/recovery apply --ignore-whitespace --3way "/tmp/g_${CID}.patch" >/tmp/g_${CID}_apply.log 2>&1; then
-                  echo "Direct apply --3way failed for ${ref}, trying --reject and checking..."
-                  cat /tmp/g_${CID}_apply.log
-                  ERR=$(tail -n 30 /tmp/g_${CID}_cp.log /tmp/g_${CID}_apply.log 2>/dev/null | tr '\n' ' ' | sed 's/%/%25/g; s/\r//g')
+                echo "git apply failed for ${ref}:"
+                cat /tmp/g_${CID}_apply.log
+                if command -v patch >/dev/null 2>&1 && (cd bootable/recovery && patch -p1 --forward --batch --fuzz=3 -i "/tmp/g_${CID}.patch" >/tmp/g_${CID}_patch.log 2>&1); then
+                  echo "Applied ${ref} via patch --fuzz=3 OK"
+                  cat /tmp/g_${CID}_patch.log
+                else
+                  cat /tmp/g_${CID}_patch.log 2>/dev/null || true
+                  REJS=$(find bootable/recovery -name "*.rej" -exec head -n 40 {} + 2>/dev/null | head -n 80)
+                  ERR=$(printf "git_apply: %s | patch: %s | rej: %s" "$(cat /tmp/g_${CID}_apply.log)" "$(cat /tmp/g_${CID}_patch.log 2>/dev/null)" "$REJS" | tr '\n' ' ' | cut -c1-900 | sed 's/%/%25/g; s/\r//g')
                   echo "::error title=Gerrit patch failed ${ref}::${ERR}"
                   exit 1
                 fi
-                git -C bootable/recovery add -A && git -C bootable/recovery commit -m "Apply Gerrit ${ref}" --no-gpg-sign || true
-                echo "Applied ${ref} via --3way patch OK"
               fi
             done
             # Safety check for stale -ndk_platform suffixes
