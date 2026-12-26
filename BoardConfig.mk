@@ -167,10 +167,14 @@ BUILD_BROKEN_ELF_PREBUILT_PRODUCT_COPY_FILES := true
 # exposing android.hardware.vibrator.IVibrator/default (v2 AIDL).
 TW_SUPPORT_INPUT_AIDL_HAPTICS := true
 
-# Status bar / cutout padding for 6.67" 1080x2400 punch-hole AMOLED
+# Status bar / cutout padding for 6.67" 1080x2400 punch-hole AMOLED (tuned from vroww4.jpg)
+# Keep CPU + Clock left of the centered camera dot (~x=490..590) and Battery right.
 TW_STATUS_ICONS_ALIGN := center
-TW_Y_OFFSET := 72
-TW_H_OFFSET := -72
+TW_Y_OFFSET := 24
+TW_H_OFFSET := -24
+TW_CUSTOM_CPU_POS := "40"
+TW_CUSTOM_CLOCK_POS := "270"
+TW_CUSTOM_BATTERY_POS := "740"
 
 # Logging & Debugging
 TWRP_INCLUDE_LOGCAT := true
