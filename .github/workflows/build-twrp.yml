@@ -175,6 +175,14 @@ jobs:
                 fi
               fi
             done
+            # Gerrit 8739/3: add task_profiles.json to twrp_ramdisk LOCAL_REQUIRED_MODULES
+            if [ -f bootable/recovery/prebuilt/Android.mk ] && ! grep -q 'task_profiles\.json' bootable/recovery/prebuilt/Android.mk; then
+              python3 -c 'p="bootable/recovery/prebuilt/Android.mk"; s=open(p).read(); o="    vendor_hwservice_contexts\n"; n="    vendor_hwservice_contexts \\\n    task_profiles.json\n"; (open(p,"w").write(s.replace(o,n,1)), print("Patched task_profiles.json")) if o in s else print("WARN: anchor not found")'
+            fi
+            # Guard twrp-14.1 core/Makefile: ensure linkerconfig/ exists before touching ld.config.txt
+            if [ -f build/make/core/Makefile ]; then
+              python3 -c 'p="build/make/core/Makefile"; s=open(p).read(); o="\ttouch $(TARGET_RECOVERY_ROOT_OUT)/linkerconfig/ld.config.txt\n"; n="\tmkdir -p $(TARGET_RECOVERY_ROOT_OUT)/linkerconfig\n\ttouch $(TARGET_RECOVERY_ROOT_OUT)/linkerconfig/ld.config.txt\n"; (open(p,"w").write(s.replace(o,n,1)), print("Patched mkdir -p linkerconfig")) if (o in s and "mkdir -p $(TARGET_RECOVERY_ROOT_OUT)/linkerconfig" not in s) else print("NOTE: linkerconfig unchanged")'
+            fi
             # Safety check for stale -ndk_platform suffixes
             for mk in bootable/recovery/Android.mk bootable/recovery/libtar/Android.mk; do
               if [ -f "$mk" ]; then
@@ -215,8 +223,8 @@ jobs:
           fi
           echo "=== Running mka -j${JOBS} vendorbootimage ==="
           if ! mka -j"${JOBS}" vendorbootimage >/tmp/build.log 2>&1; then
-            tail -n 80 /tmp/build.log
-            ERR=$(tail -n 25 /tmp/build.log | tr '\n' ' ' | sed 's/%/%25/g; s/\r//g')
+            tail -n 100 /tmp/build.log
+            ERR=$(tail -n 40 /tmp/build.log | grep -v '^/bin/bash -c ' | tr '\n' ' ' | tail -c 1500 | sed 's/%/%25/g; s/\r//g')
             echo "::error title=mka failed::${ERR}"
             exit 1
           fi
