@@ -136,7 +136,26 @@ jobs:
           free -h
           cd twrp
           if [ "${{ inputs.manifest_branch }}" = "twrp-14.1" ]; then
-            echo "=== Patching stale -ndk_platform suffixes (TWRP Gerrit 8742) ==="
+            echo "=== Applying TWRP Gerrit 8742/8744/8745 (android-14.1 ndk + FDE + libtar fscrypt_policy_v2) ==="
+            for ref in 42/8742/3 44/8744/2 45/8745/16; do
+              echo "--- Applying refs/changes/${ref} ---"
+              if git -C bootable/recovery fetch --depth=2 https://gerrit.twrp.me/android_bootable_recovery "refs/changes/${ref}" && \
+                 git -C bootable/recovery cherry-pick --no-commit FETCH_HEAD; then
+                git -C bootable/recovery commit -m "Apply Gerrit ${ref}" --no-gpg-sign || true
+              else
+                echo "Cherry-pick failed for ${ref}; trying REST base64 patch fallback..."
+                git -C bootable/recovery cherry-pick --abort 2>/dev/null || true
+                CID=$(echo "$ref" | cut -d/ -f2)
+                PS=$(echo "$ref" | cut -d/ -f3)
+                curl -fsSL "https://gerrit.twrp.me/changes/android_bootable_recovery~${CID}/revisions/${PS}/patch" | base64 -d > "/tmp/g_${CID}.patch"
+                git -C bootable/recovery apply --ignore-whitespace "/tmp/g_${CID}.patch" || {
+                  echo "::error title=Gerrit patch failed::Failed to apply ${ref}"
+                  exit 1
+                }
+                git -C bootable/recovery add -A && git -C bootable/recovery commit -m "Apply Gerrit ${ref}" --no-gpg-sign || true
+              fi
+            done
+            # Safety check for stale -ndk_platform suffixes
             for mk in bootable/recovery/Android.mk bootable/recovery/libtar/Android.mk; do
               if [ -f "$mk" ]; then
                 sed -i \
