@@ -60,9 +60,9 @@ PRODUCT_COPY_FILES += \
 # (mcDriverDaemon, vndservicemanager, vendor/app/mcRegistry/*, and Trustonic VINTF XMLs
 # are grafted directly from stock vendor_boot.img fragment [1] by repack_vendor_boot.py.)
 PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/recovery/root/odm/bin/hw/android.hardware.vibrator-service.mediatek:$(TARGET_COPY_OUT_RECOVERY)/root/odm/bin/hw/android.hardware.vibrator-service.mediatek \
-    $(LOCAL_PATH)/recovery/root/odm/etc/vintf/manifest/vibrator-mtk-default.xml:$(TARGET_COPY_OUT_RECOVERY)/root/odm/etc/vintf/manifest/vibrator-mtk-default.xml \
-    $(LOCAL_PATH)/recovery/root/odm/lib64/android.hardware.vibrator-V2-ndk.so:$(TARGET_COPY_OUT_RECOVERY)/root/odm/lib64/android.hardware.vibrator-V2-ndk.so \
+    $(LOCAL_PATH)/recovery/root/vendor/odm/bin/hw/android.hardware.vibrator-service.mediatek:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/odm/bin/hw/android.hardware.vibrator-service.mediatek \
+    $(LOCAL_PATH)/recovery/root/vendor/odm/etc/vintf/manifest/vibrator-mtk-default.xml:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/odm/etc/vintf/manifest/vibrator-mtk-default.xml \
+    $(LOCAL_PATH)/recovery/root/vendor/odm/lib64/android.hardware.vibrator-V2-ndk.so:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/odm/lib64/android.hardware.vibrator-V2-ndk.so \
     $(LOCAL_PATH)/recovery/root/vendor/bin/hw/android.hardware.gatekeeper-service.trustonic:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/bin/hw/android.hardware.gatekeeper-service.trustonic \
     $(LOCAL_PATH)/recovery/root/vendor/bin/hw/android.hardware.security.keymint@3.0-service.trustonic_norkp:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/bin/hw/android.hardware.security.keymint@3.0-service.trustonic_norkp \
     $(LOCAL_PATH)/recovery/root/vendor/lib64/android.hardware.gatekeeper-V1-ndk.so:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/lib64/android.hardware.gatekeeper-V1-ndk.so \

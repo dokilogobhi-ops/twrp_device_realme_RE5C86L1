@@ -252,7 +252,7 @@ def main() -> None:
             b"vendor/bin/mcDriverDaemon",
             b"vendor/bin/hw/android.hardware.gatekeeper-service.trustonic",
             b"vendor/bin/hw/android.hardware.security.keymint@3.0-service.trustonic_norkp",
-            b"odm/bin/hw/android.hardware.vibrator-service.mediatek",
+            b"vendor/odm/bin/hw/android.hardware.vibrator-service.mediatek",
         ],
     )
 
