@@ -118,9 +118,33 @@ jobs:
           cd twrp
           export ALLOW_MISSING_DEPENDENCIES=true
           export LC_ALL=C
+          set -o pipefail
           source build/envsetup.sh
-          lunch twrp_RE5C86L1-eng
-          mka vendorbootimage
+          if [ "${{ inputs.manifest_branch }}" = "twrp-14.1" ]; then
+            if ! lunch twrp_RE5C86L1-ap2a-eng >/tmp/lunch.log 2>&1 && \
+               ! lunch twrp_RE5C86L1-ap1a-eng >>/tmp/lunch.log 2>&1 && \
+               ! lunch twrp_RE5C86L1-trunk_staging-eng >>/tmp/lunch.log 2>&1 && \
+               ! lunch twrp_RE5C86L1-eng >>/tmp/lunch.log 2>&1; then
+              cat /tmp/lunch.log
+              ERR=$(tail -n 20 /tmp/lunch.log | tr '\n' ' ' | sed 's/%/%25/g; s/\r//g')
+              echo "::error title=lunch failed::${ERR}"
+              exit 1
+            fi
+            cat /tmp/lunch.log
+          else
+            if ! lunch twrp_RE5C86L1-eng >/tmp/lunch.log 2>&1; then
+              cat /tmp/lunch.log
+              ERR=$(tail -n 20 /tmp/lunch.log | tr '\n' ' ' | sed 's/%/%25/g; s/\r//g')
+              echo "::error title=lunch failed::${ERR}"
+              exit 1
+            fi
+            cat /tmp/lunch.log
+          fi
+          if ! mka vendorbootimage 2>&1 | tee /tmp/build.log; then
+            ERR=$(tail -n 30 /tmp/build.log | tr '\n' ' ' | sed 's/%/%25/g; s/\r//g')
+            echo "::error title=mka failed::${ERR}"
+            exit 1
+          fi
 
       - name: Repack stock vendor_boot.img (preserve stock PLATFORM modules & DTB)
         run: |
