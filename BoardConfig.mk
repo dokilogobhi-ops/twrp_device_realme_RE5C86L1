@@ -160,9 +160,12 @@ TW_EXCLUDE_APEX := true
 TW_EXTRA_LANGUAGES := true
 TW_LOAD_VENDOR_BOOT_MODULES := true
 
-# Haptics: do NOT set TW_SUPPORT_INPUT_AIDL_HAPTICS (QTI-only). twrp-12.1
-# minuitwrp/events.cpp natively writes /sys/class/leds/vibrator/{duration,activate},
-# which is armed with state=1 in init.recovery.mt6877.rc for MTK regulator-vibrator.
+# Allow prebuilt vendor/odm AIDL HAL binaries and libs in PRODUCT_COPY_FILES
+BUILD_BROKEN_ELF_PREBUILT_PRODUCT_COPY_FILES := true
+
+# Haptics: stock RMX3870 runs /odm/bin/hw/android.hardware.vibrator-service.mediatek
+# exposing android.hardware.vibrator.IVibrator/default (v2 AIDL).
+TW_SUPPORT_INPUT_AIDL_HAPTICS := true
 
 # Status bar / cutout padding for 6.67" 1080x2400 punch-hole AMOLED
 TW_STATUS_ICONS_ALIGN := center
@@ -173,10 +176,8 @@ TW_H_OFFSET := -72
 TWRP_INCLUDE_LOGCAT := true
 TARGET_USES_LOGD := true
 
-# Note: First bring-up deliberately defers Trustonic TEE FBE decryption until
-# booting UI + touch + ADB + backup/restore are verified on hardware.
-# Stock userdata is: f2fs + fileencryption=aes-256-xts:aes-256-cts:v2+inlinecrypt_optimized
-# TEE: trustonic (mcDrvModule.ko)
-# TW_INCLUDE_CRYPTO := true
-# TW_INCLUDE_CRYPTO_FBE := true
-# TW_INCLUDE_FBE_METADATA_DECRYPT := true
+# Encryption: Android 15 FBE v2 + metadata encryption backed by Trustonic TEE
+# (mcDriverDaemon + KeyMint 3.0 AIDL + Gatekeeper V1 AIDL)
+TW_INCLUDE_CRYPTO := true
+TW_INCLUDE_CRYPTO_FBE := true
+TW_INCLUDE_FBE_METADATA_DECRYPT := true

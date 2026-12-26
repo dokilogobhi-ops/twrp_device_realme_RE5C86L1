@@ -37,13 +37,17 @@ on fs
     write /sys/class/power_supply/usb/otg_switch 1
     write /sys/class/oplus_chg/usb/otg_switch 1
 
-    # Mount persist safely for calibration / future TEE support
+    # Mount persist safely (read-only) for calibration and Trustonic mcRegistry
     mkdir /mnt/vendor/persist 0771 system system
     mount ext4 /dev/block/by-name/persist /mnt/vendor/persist ro wait,nofail
 
     # Ensure DRM/input permissions
     chmod 0666 /dev/dri/card0
     chmod 0666 /dev/dri/renderD128
+
+    # Start Trustonic TEE daemon for KeyMint 3.0 + Gatekeeper V1
+    start servicemanager
+    start mobicore
 
 on fs && property:ro.debuggable=0
     write /sys/class/udc/musb-hdrc/device/cmode 2
@@ -85,5 +89,58 @@ on boot
     write /sys/class/leds/vibrator/state 1
     write /sys/class/leds/vibrator/activate 0
 
+    start servicemanager
+    start mobicore
+    start vendor.keymint-trustonic
+    start vendor.gatekeeper-default
+    start vendor.vibrator-default
     start health-hal-2-1
     setprop sys.usb.config adb
+
+on property:ro.vendor.trustonic.ready=true
+    start vendor.keymint-trustonic
+    start vendor.gatekeeper-default
+
+on property:crypto.ready=1
+    start mobicore
+    start vendor.keymint-trustonic
+    start vendor.gatekeeper-default
+
+service mobicore /vendor/bin/mcDriverDaemon --P1 /mnt/vendor/persist/mcRegistry \
+    -r /vendor/app/mcRegistry/06090000000000000000000000000000.drbin \
+    -r /vendor/app/mcRegistry/020f0000000000000000000000000000.drbin \
+    -r /vendor/app/mcRegistry/05120000000000000000000000000001.drbin \
+    -r /vendor/app/mcRegistry/07150000000000000000000000000000.drbin \
+    -r /vendor/app/mcRegistry/07170000000000000000000000000000.drbin \
+    -r /vendor/app/mcRegistry/07210000000000000000000000000000.drbin \
+    -r /vendor/app/mcRegistry/08050000000000000000000000003419.drbin \
+    -r /vendor/app/mcRegistry/40188311faf343488db888ad39496f9a.drbin \
+    -r /vendor/app/mcRegistry/5020170115e016302017012521300000.drbin \
+    -r /vendor/app/mcRegistry/9073f03a9618383bb1856eb3f990babd.drbin
+    user root
+    group root
+    priority -20
+    setenv LD_LIBRARY_PATH /vendor/lib64:/odm/lib64:/system/lib64
+    disabled
+    seclabel u:r:recovery:s0
+
+service vendor.keymint-trustonic /vendor/bin/hw/android.hardware.security.keymint@3.0-service.trustonic_norkp
+    user root
+    group root
+    setenv LD_LIBRARY_PATH /vendor/lib64:/odm/lib64:/system/lib64
+    disabled
+    seclabel u:r:recovery:s0
+
+service vendor.gatekeeper-default /vendor/bin/hw/android.hardware.gatekeeper-service.trustonic
+    user root
+    group root
+    setenv LD_LIBRARY_PATH /vendor/lib64:/odm/lib64:/system/lib64
+    disabled
+    seclabel u:r:recovery:s0
+
+service vendor.vibrator-default /odm/bin/hw/android.hardware.vibrator-service.mediatek
+    user root
+    group root
+    setenv LD_LIBRARY_PATH /odm/lib64:/vendor/lib64:/system/lib64
+    disabled
+    seclabel u:r:recovery:s0

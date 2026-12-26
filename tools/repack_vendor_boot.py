@@ -166,17 +166,40 @@ def build_cpio_newc(items) -> bytes:
     return bytes(out)
 
 
-def graft_missing_stock_files(twrp_raw: bytes, stock_raw: bytes, want_paths) -> bytes:
+def ensure_exec_modes(twrp_raw: bytes, exec_paths) -> bytes:
+    twrp_items = read_cpio_entries(twrp_raw)
+    want = set(exec_paths)
+    changed = []
+    updated = []
+    for hdr, name, mode, content in twrp_items:
+        if name in want and (mode & 0o777) != 0o755:
+            new_mode = (mode & ~0o777) | 0o755
+            h = bytearray(hdr)
+            h[14:22] = f"{new_mode:08x}".encode("ascii")
+            hdr = bytes(h)
+            mode = new_mode
+            changed.append(name.decode("utf-8", "replace"))
+        updated.append((hdr, name, mode, content))
+    if changed:
+        print(f"Enforced mode 0755 on: {', '.join(changed)}")
+        return build_cpio_newc(updated)
+    return twrp_raw
+
+
+def graft_missing_stock_files(twrp_raw: bytes, stock_raw: bytes, want_paths, want_prefixes=()) -> bytes:
     twrp_items = read_cpio_entries(twrp_raw)
     have = {name for _, name, _, _ in twrp_items}
-    stock_map = {name: (hdr, name, mode, content) for hdr, name, mode, content in read_cpio_entries(stock_raw)}
+    want_set = set(want_paths)
     added = []
-    for wp in want_paths:
-        if wp not in have and wp in stock_map:
-            twrp_items.append(stock_map[wp])
-            added.append(wp.decode("utf-8", "replace"))
+    for hdr, name, mode, content in read_cpio_entries(stock_raw):
+        if name in have:
+            continue
+        if name in want_set or any(name.startswith(p) for p in want_prefixes):
+            twrp_items.append((hdr, name, mode, content))
+            have.add(name)
+            added.append(name.decode("utf-8", "replace"))
     if added:
-        print(f"Grafted stock helpers into TWRP ramdisk: {', '.join(added)}")
+        print(f"Grafted {len(added)} stock items into TWRP ramdisk (sample: {', '.join(added[:8])}{'...' if len(added) > 8 else ''})")
         return build_cpio_newc(twrp_items)
     return twrp_raw
 
@@ -187,7 +210,7 @@ def main() -> None:
     ap.add_argument("--twrp-input", required=True, help="Built TWRP ramdisk-recovery.img or vendor_boot.img")
     ap.add_argument("--output", required=True, help="Output vendor_boot-twrp.img path")
     ap.add_argument("--pad", action="store_true", help="Pad output to full 64 MB partition size")
-    ap.add_argument("--graft-plpath", action="store_true", default=True, help="Copy stock mtk_plpath_utils if missing")
+    ap.add_argument("--graft-plpath", action="store_true", default=True, help="Copy stock helpers & Trustonic assets if missing")
     args = ap.parse_args()
 
     with open(args.stock_vendor_boot, "rb") as f:
@@ -207,8 +230,31 @@ def main() -> None:
         twrp_raw = graft_missing_stock_files(
             twrp_raw,
             stock_rec_raw,
-            [b"system/bin/mtk_plpath_utils"],
+            [
+                b"system/bin/mtk_plpath_utils",
+                b"vendor/bin/mcDriverDaemon",
+                b"vendor/bin/vndservice",
+                b"vendor/bin/vndservicemanager",
+                b"vendor/app",
+                b"vendor/app/mcRegistry",
+                b"vendor/etc/vintf",
+                b"vendor/etc/vintf/manifest",
+                b"vendor/etc/vintf/manifest/android.hardware.gatekeeper-service.trustonic.xml",
+                b"vendor/etc/vintf/manifest/android.hardware.security.keymint-service.trustonic_norkp.xml",
+                b"vendor/etc/vintf/manifest/android.hardware.security.secureclock-service.trustonic.xml",
+                b"vendor/etc/vintf/manifest/android.hardware.security.sharedsecret-service.trustonic.xml",
+            ],
+            want_prefixes=(b"vendor/app/mcRegistry/",),
         )
+    twrp_raw = ensure_exec_modes(
+        twrp_raw,
+        [
+            b"vendor/bin/mcDriverDaemon",
+            b"vendor/bin/hw/android.hardware.gatekeeper-service.trustonic",
+            b"vendor/bin/hw/android.hardware.security.keymint@3.0-service.trustonic_norkp",
+            b"odm/bin/hw/android.hardware.vibrator-service.mediatek",
+        ],
+    )
 
     twrp_lz4 = compress_lz4_legacy(twrp_raw)
     print(f"Compressed TWRP recovery ramdisk: {len(twrp_raw)} -> {len(twrp_lz4)} bytes (LZ4 legacy)")
